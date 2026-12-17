@@ -13,7 +13,6 @@ export interface ChessBoard2DProps {
   lastMove: { from: string; to: string } | null;
   checkSquare: string | null;
   mode: 'setup' | 'playing' | 'won' | 'lost';
-  onToggleViewMode: () => void;
   onSquareClick: (square: string) => void;
 }
 
@@ -25,7 +24,6 @@ export const ChessBoard: React.FC<ChessBoard2DProps> = ({
   lastMove,
   checkSquare,
   mode,
-  onToggleViewMode,
   onSquareClick,
 }) => {
   const pieceMap = new Map<string, BoardPiece>();
@@ -35,16 +33,7 @@ export const ChessBoard: React.FC<ChessBoard2DProps> = ({
   const forbiddenSet = new Set(forbiddenSquares);
 
   return (
-    <div className="relative w-full aspect-square sm:aspect-[11/10] max-w-[520px] mx-auto rounded-3xl overflow-hidden bg-gradient-to-b from-[#E8ECF2] to-[#DFE4EC] border border-[#D5DCE6] shadow-[0_12px_36px_rgba(15,23,42,0.08)] flex items-center justify-center p-3 sm:p-5 select-none">
-      {/* Floating View Switcher Pill in the exact same spot as 3D */}
-      <button
-        type="button"
-        onClick={onToggleViewMode}
-        className="absolute top-3 right-3 z-10 px-3 py-1.5 rounded-full bg-white/95 hover:bg-white backdrop-blur-md border border-slate-200/80 shadow-sm text-xs font-semibold text-slate-800 transition cursor-pointer"
-      >
-        Vista 3D
-      </button>
-
+    <div className="relative w-full aspect-square sm:aspect-[11/10] max-w-[520px] mx-auto rounded-3xl overflow-hidden bg-gradient-to-b from-[#E8ECF2] to-[#DFE4EC] border border-[#D5DCE6] shadow-[0_12px_36px_rgba(15,23,42,0.08)] flex items-center justify-center p-2.5 sm:p-4 select-none">
       {/* Monolith Graphite Rim matching 3D board */}
       <div className="aspect-square h-full max-w-full rounded-2xl bg-[#1E222A] p-2 sm:p-2.5 shadow-[0_14px_32px_rgba(15,23,42,0.18)] flex items-center justify-center">
         <div className="grid grid-cols-8 grid-rows-8 w-full h-full rounded-xl overflow-hidden ring-1 ring-white/10">

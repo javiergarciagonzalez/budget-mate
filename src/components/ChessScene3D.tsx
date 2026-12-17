@@ -189,7 +189,6 @@ export interface ChessScene3DProps {
   checkSquare: string | null;
   mode: 'setup' | 'playing' | 'won' | 'lost';
   viewMode: '3d' | 'top';
-  onToggleViewMode: () => void;
   onSquareClick: (square: string) => void;
 }
 
@@ -202,7 +201,6 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
   checkSquare,
   mode,
   viewMode,
-  onToggleViewMode,
   onSquareClick,
 }) => {
   const pointerDownRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
@@ -238,15 +236,6 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
 
   return (
     <div className="relative w-full aspect-square sm:aspect-[11/10] max-w-[520px] mx-auto rounded-3xl overflow-hidden bg-gradient-to-b from-[#E8ECF2] to-[#DFE4EC] border border-[#D5DCE6] shadow-[0_12px_36px_rgba(15,23,42,0.08)]">
-      {/* Floating View Switcher Pill inside Viewport */}
-      <button
-        type="button"
-        onClick={onToggleViewMode}
-        className="absolute top-3 right-3 z-10 px-3 py-1.5 rounded-full bg-white/90 hover:bg-white backdrop-blur-md border border-slate-200/80 shadow-sm text-xs font-semibold text-slate-800 transition cursor-pointer"
-      >
-        {viewMode === '3d' ? 'Vista 2D' : 'Vista 3D'}
-      </button>
-
       <Canvas
         shadows
         dpr={[1, 2]}

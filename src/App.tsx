@@ -621,13 +621,13 @@ export function App() {
     <div className="min-h-dvh bg-[#f3f5f8] text-[#111318] flex flex-col">
       {/* Minimal Contemporary Header */}
       <header className="sticky top-0 z-30 bg-white/85 backdrop-blur-xl border-b border-slate-200/80">
-        <div className="max-w-xl mx-auto px-4 py-2.5 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-xl bg-[#111318] text-white flex items-center justify-center shrink-0 font-display font-bold text-sm">
+        <div className="max-w-xl mx-auto px-3.5 py-2.5 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 shrink-0">
+            <div className="hidden sm:flex w-8 h-8 rounded-xl bg-[#111318] text-white items-center justify-center shrink-0 font-display font-bold text-sm">
               BM
             </div>
-            <div className="truncate">
-              <h1 className="font-display font-bold text-base leading-none text-[#111318]">
+            <div>
+              <h1 className="font-display font-bold text-[15px] sm:text-base leading-none text-[#111318] whitespace-nowrap">
                 Budget Mate
               </h1>
               {boot.streak > 0 && (
@@ -639,11 +639,11 @@ export function App() {
           </div>
 
           {/* Mode Pill Switcher */}
-          <nav className="flex items-center bg-slate-100 p-1 rounded-full border border-slate-200/70">
+          <nav className="flex items-center bg-slate-100 p-0.5 rounded-full border border-slate-200/70">
             <button
               type="button"
               onClick={() => setActiveTab('daily')}
-              className={`px-3.5 py-1 rounded-full text-xs font-semibold transition cursor-pointer ${
+              className={`px-3 py-1 rounded-full text-xs font-semibold transition cursor-pointer ${
                 activeTab === 'daily'
                   ? 'bg-white text-[#111318] shadow-xs'
                   : 'text-slate-500 hover:text-slate-900'
@@ -654,7 +654,7 @@ export function App() {
             <button
               type="button"
               onClick={() => setActiveTab('story')}
-              className={`px-3.5 py-1 rounded-full text-xs font-semibold transition cursor-pointer ${
+              className={`px-3 py-1 rounded-full text-xs font-semibold transition cursor-pointer ${
                 activeTab === 'story'
                   ? 'bg-white text-[#111318] shadow-xs'
                   : 'text-slate-500 hover:text-slate-900'
@@ -665,7 +665,7 @@ export function App() {
           </nav>
 
           {/* Actions */}
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-1 shrink-0">
             <button
               type="button"
               onClick={() => setShowLeaderboard(true)}
@@ -680,10 +680,10 @@ export function App() {
                 setAuthError(null);
                 setShowAuthModal(true);
               }}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200/80 text-xs font-semibold text-slate-800 transition cursor-pointer"
+              className="flex items-center gap-1.5 p-2 sm:px-3 sm:py-1.5 rounded-full bg-slate-100 hover:bg-slate-200/80 text-xs font-semibold text-slate-800 transition cursor-pointer"
               title="Cuenta opcional"
             >
-              <User className="w-3.5 h-3.5 text-[#2B4ACB]" />
+              <User className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-[#2B4ACB]" />
               <span className="hidden sm:inline max-w-[84px] truncate">
                 {boot.user.username ?? 'Cuenta'}
               </span>
@@ -837,32 +837,34 @@ export function App() {
         {/* ACTIVE PUZZLE BOARD VIEW */}
         {currentPuzzle && (
           <>
-            {/* Clean Info Header */}
-            <div className="bg-white rounded-2xl px-4 py-3 border border-slate-200/80 shadow-[0_2px_12px_rgba(15,23,42,0.03)] flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  {activeTab === 'story' && (
-                    <button
-                      type="button"
-                      onClick={() => setActiveStoryLevelId(null)}
-                      className="inline-flex items-center gap-0.5 text-xs font-semibold text-[#2B4ACB] hover:underline cursor-pointer mr-1"
-                    >
-                      <ChevronLeft className="w-3.5 h-3.5" />
-                      Niveles
-                    </button>
-                  )}
-                  <h2 className="font-display font-bold text-base text-[#111318] truncate">
-                    {activeTab === 'daily'
-                      ? `#${boot.daily.dayNumber} ${currentPuzzle.title}`
-                      : currentPuzzle.title}
-                  </h2>
+            {/* Clean Info Header (with 3D/2D switch outside the board) */}
+            <div className="bg-white rounded-2xl px-4 py-3 border border-slate-200/80 shadow-[0_2px_12px_rgba(15,23,42,0.03)] space-y-2">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    {activeTab === 'story' && (
+                      <button
+                        type="button"
+                        onClick={() => setActiveStoryLevelId(null)}
+                        className="inline-flex items-center gap-0.5 text-xs font-semibold text-[#2B4ACB] hover:underline cursor-pointer mr-1"
+                      >
+                        <ChevronLeft className="w-3.5 h-3.5" />
+                        Niveles
+                      </button>
+                    )}
+                    <h2 className="font-display font-bold text-base text-[#111318] truncate">
+                      {activeTab === 'daily'
+                        ? `#${boot.daily.dayNumber} ${currentPuzzle.title}`
+                        : currentPuzzle.title}
+                    </h2>
+                  </div>
+                  <p className="text-xs text-slate-500 leading-snug mt-0.5">
+                    {currentPuzzle.subtitle}
+                  </p>
                 </div>
-                <p className="text-xs text-slate-500 truncate mt-0.5">{currentPuzzle.subtitle}</p>
-              </div>
 
-              {/* Right metrics: Budget + Attempts or Target */}
-              <div className="shrink-0 flex items-center gap-3">
-                <div className="text-right">
+                {/* Budget counter */}
+                <div className="shrink-0 text-right">
                   <div className="flex items-baseline justify-end gap-1">
                     <span className="font-display font-bold text-lg leading-none text-[#111318]">
                       {budget}
@@ -871,8 +873,42 @@ export function App() {
                       / {currentPuzzle.optimalCost}p ópt.
                     </span>
                   </div>
-                  {activeTab === 'daily' && dailyProgress ? (
-                    <div className="flex items-center justify-end gap-1.5 mt-1.5">
+                </div>
+              </div>
+
+              {/* Sub-bar: 3D/2D segmented switch on left, Attempts / Hint on right */}
+              <div className="flex items-center justify-between pt-1.5 border-t border-slate-100">
+                <div className="inline-flex items-center bg-slate-100 p-0.5 rounded-full border border-slate-200/70">
+                  <button
+                    type="button"
+                    onClick={() => setViewMode('3d')}
+                    className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold transition cursor-pointer ${
+                      viewMode === '3d'
+                        ? 'bg-white text-[#111318] shadow-xs'
+                        : 'text-slate-500 hover:text-slate-800'
+                    }`}
+                  >
+                    3D
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setViewMode('2d')}
+                    className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold transition cursor-pointer ${
+                      viewMode === '2d'
+                        ? 'bg-white text-[#111318] shadow-xs'
+                        : 'text-slate-500 hover:text-slate-800'
+                    }`}
+                  >
+                    2D
+                  </button>
+                </div>
+
+                {activeTab === 'daily' && dailyProgress ? (
+                  <div className="flex items-center gap-2">
+                    <span className="text-[11px] text-slate-400">
+                      Intento {Math.min(3, dailyProgress.attemptsUsed + (phase === 'setup' ? 1 : 0))}/3
+                    </span>
+                    <div className="flex items-center gap-1.5">
                       {[1, 2, 3].map((idx) => {
                         const used = idx <= dailyProgress.attemptsUsed;
                         const wonOnThis =
@@ -892,23 +928,23 @@ export function App() {
                         );
                       })}
                     </div>
-                  ) : (
-                    <div className="flex items-center justify-end gap-2 mt-0.5">
-                      <span className="text-[11px] text-slate-400">
-                        Par {currentPuzzle.parCost}p
-                      </span>
-                      {currentPuzzle.hint && phase === 'setup' && (
-                        <button
-                          type="button"
-                          onClick={() => setShowHint((h) => !h)}
-                          className="text-[11px] font-semibold text-[#2B4ACB] hover:underline cursor-pointer"
-                        >
-                          {showHint ? 'Ocultar' : 'Pista'}
-                        </button>
-                      )}
-                    </div>
-                  )}
-                </div>
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-2.5">
+                    <span className="text-[11px] text-slate-400">
+                      Par {currentPuzzle.parCost}p
+                    </span>
+                    {currentPuzzle.hint && phase === 'setup' && (
+                      <button
+                        type="button"
+                        onClick={() => setShowHint((h) => !h)}
+                        className="text-[11px] font-semibold text-[#2B4ACB] hover:underline cursor-pointer"
+                      >
+                        {showHint ? 'Ocultar pista' : 'Pista'}
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
 
@@ -936,7 +972,6 @@ export function App() {
                 checkSquare={checkSquare}
                 mode={phase}
                 viewMode="3d"
-                onToggleViewMode={() => setViewMode('2d')}
                 onSquareClick={handleBoardClick}
               />
             ) : (
@@ -948,7 +983,6 @@ export function App() {
                 lastMove={lastMove}
                 checkSquare={checkSquare}
                 mode={phase}
-                onToggleViewMode={() => setViewMode('3d')}
                 onSquareClick={handleBoardClick}
               />
             )}
