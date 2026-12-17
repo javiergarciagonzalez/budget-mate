@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef } from 'react';
 import { Canvas, type ThreeEvent, useFrame, useThree } from '@react-three/fiber';
 import { ContactShadows, OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import type { BoardPiece } from '../types/chess';
 import { SculptedChessPiece } from './ChessPieces3D';
@@ -12,9 +13,31 @@ const RANKS = ['8', '7', '6', '5', '4', '3', '2', '1'] as const;
 function squareToWorld(square: string): [number, number] {
   const fIdx = FILES.indexOf(square[0] as (typeof FILES)[number]);
   const rIdx = RANKS.indexOf(square[1] as (typeof RANKS)[number]);
-  // Center of 8x8 board is (0, 0); a8 is (-3.5, -3.5), h1 is (+3.5, +3.5)
   return [fIdx - 3.5, rIdx - 3.5];
 }
+
+/**
+ * Attaches a procedural Three.js RoomEnvironment HDR softbox map
+ * so ceramic and anodized materials have authentic studio reflections
+ * with zero external CDN requests.
+ */
+const StudioEnvironment: React.FC = () => {
+  const { gl, scene } = useThree();
+  useEffect(() => {
+    const pmrem = new THREE.PMREMGenerator(gl);
+    const envScene = new RoomEnvironment();
+    const renderTarget = pmrem.fromScene(envScene, 0.04);
+    scene.environment = renderTarget.texture;
+    scene.environmentIntensity = 0.65;
+    return () => {
+      scene.environment = null;
+      renderTarget.dispose();
+      envScene.dispose();
+      pmrem.dispose();
+    };
+  }, [gl, scene]);
+  return null;
+};
 
 interface AnimatedPieceProps {
   piece: BoardPiece;
@@ -38,11 +61,11 @@ const AnimatedPiece: React.FC<AnimatedPieceProps> = ({
     const g = groupRef.current;
     if (!g) return;
     if (!initialized.current) {
-      g.position.set(targetX, piece.fixed ? 0.04 : 0.42, targetZ);
+      g.position.set(targetX, piece.fixed ? 0.04 : 0.38, targetZ);
       initialized.current = true;
       return;
     }
-    const speed = Math.min(1, delta * 14);
+    const speed = Math.min(1, delta * 15);
     g.position.x = THREE.MathUtils.lerp(g.position.x, targetX, speed);
     g.position.y = THREE.MathUtils.lerp(g.position.y, targetY, speed);
     g.position.z = THREE.MathUtils.lerp(g.position.z, targetZ, speed);
@@ -62,11 +85,7 @@ const AnimatedPiece: React.FC<AnimatedPieceProps> = ({
   };
 
   return (
-    <group
-      ref={groupRef}
-      onPointerDown={handlePointerDown}
-      onClick={handleClick}
-    >
+    <group ref={groupRef} onPointerDown={handlePointerDown} onClick={handleClick}>
       <SculptedChessPiece
         type={piece.type}
         color={piece.color}
@@ -77,45 +96,32 @@ const AnimatedPiece: React.FC<AnimatedPieceProps> = ({
   );
 };
 
-function createCoordinateFrameTexture(): THREE.CanvasTexture {
+function createModernMonolithRimTexture(): THREE.CanvasTexture {
   const size = 1024;
   const canvas = document.createElement('canvas');
   canvas.width = size;
   canvas.height = size;
   const ctx = canvas.getContext('2d')!;
 
-  // Rich smoked walnut base
-  ctx.fillStyle = '#261810';
+  // Matte anodized graphite rim
+  ctx.fillStyle = '#1E222A';
   ctx.fillRect(0, 0, size, size);
 
-  // Subtle wood grain lines
-  ctx.strokeStyle = 'rgba(255, 225, 185, 0.03)';
-  ctx.lineWidth = 2;
-  for (let i = 0; i < 90; i++) {
-    const y = (i / 90) * size;
-    ctx.beginPath();
-    ctx.moveTo(0, y);
-    ctx.bezierCurveTo(size * 0.33, y + 6, size * 0.66, y - 6, size, y);
-    ctx.stroke();
-  }
-
-  // Board occupies 8.0 / 9.0 of the frame -> margin = 0.5 / 9.0 * 1024 ≈ 57px
-  const margin = (0.5 / 9.0) * size;
+  // Board is 8.0 inside 8.56 rim -> margin = 0.28 / 8.56 * 1024 ≈ 33.5px
+  const margin = (0.28 / 8.56) * size;
   const inner = size - margin * 2;
   const cell = inner / 8;
 
-  ctx.fillStyle = '#C99E52';
-  ctx.font = '600 22px Georgia, serif';
+  ctx.fillStyle = '#94A3B8';
+  ctx.font = '600 18px system-ui, -apple-system, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
   for (let i = 0; i < 8; i++) {
     const fileX = margin + cell * (i + 0.5);
-    // Bottom files (a-h)
-    ctx.fillText(FILES[i], fileX, size - margin * 0.46);
-    // Left ranks (8-1)
+    ctx.fillText(FILES[i].toUpperCase(), fileX, size - margin * 0.48);
     const rankY = margin + cell * (i + 0.5);
-    ctx.fillText(RANKS[i], margin * 0.46, rankY);
+    ctx.fillText(RANKS[i], margin * 0.48, rankY);
   }
 
   const tex = new THREE.CanvasTexture(canvas);
@@ -131,35 +137,42 @@ interface CameraRigProps {
 
 const CameraRig: React.FC<CameraRigProps> = ({ viewMode, controlsRef }) => {
   const { camera, size } = useThree();
-  const prevMode = useRef<'3d' | 'top' | null>(null);
+  const prevState = useRef<string>('');
   const transitioning = useRef(true);
 
   const aspect = size.width / Math.max(1, size.height);
-  // Scale distance cleanly on narrow portrait screens so board never clips
-  const fitScale = aspect < 0.98 ? Math.min(1.36, 0.98 / Math.max(0.68, aspect)) : 1.0;
+  // Mathematically verified telephoto distance so all 4 corners have crisp breathing room
+  const fitScale = aspect < 1.0 ? 1.0 / Math.max(0.72, aspect) : 1.0;
 
+  const stateKey = `${viewMode}-${fitScale.toFixed(2)}`;
   useEffect(() => {
-    if (prevMode.current !== viewMode) {
-      prevMode.current = viewMode;
+    if (prevState.current !== stateKey) {
+      prevState.current = stateKey;
       transitioning.current = true;
     }
-  }, [viewMode]);
+  }, [stateKey]);
 
   useFrame((_, delta) => {
     if (!transitioning.current) return;
 
     const targetPos =
       viewMode === 'top'
-        ? new THREE.Vector3(0, 11.4 * fitScale, 0.35)
-        : new THREE.Vector3(0, 7.35 * fitScale, 6.45 * fitScale);
+        ? new THREE.Vector3(0, 20.8 * fitScale, 0.25)
+        : new THREE.Vector3(0, 16.4 * fitScale, 13.0 * fitScale);
+    const lookTarget = new THREE.Vector3(0, 0.05, viewMode === 'top' ? 0 : 0.22);
 
-    camera.position.lerp(targetPos, Math.min(1, delta * 7));
+    camera.position.lerp(targetPos, Math.min(1, delta * 8));
     if (controlsRef.current) {
-      controlsRef.current.target.lerp(new THREE.Vector3(0, 0.05, 0.15), Math.min(1, delta * 7));
+      controlsRef.current.target.lerp(lookTarget, Math.min(1, delta * 8));
       controlsRef.current.update();
     }
 
-    if (camera.position.distanceTo(targetPos) < 0.04) {
+    if (camera.position.distanceTo(targetPos) < 0.05) {
+      camera.position.copy(targetPos);
+      if (controlsRef.current) {
+        controlsRef.current.target.copy(lookTarget);
+        controlsRef.current.update();
+      }
       transitioning.current = false;
     }
   });
@@ -176,6 +189,7 @@ export interface ChessScene3DProps {
   checkSquare: string | null;
   mode: 'setup' | 'playing' | 'won' | 'lost';
   viewMode: '3d' | 'top';
+  onToggleViewMode: () => void;
   onSquareClick: (square: string) => void;
 }
 
@@ -188,12 +202,13 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
   checkSquare,
   mode,
   viewMode,
+  onToggleViewMode,
   onSquareClick,
 }) => {
   const pointerDownRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
 
-  const frameTexture = useMemo(() => createCoordinateFrameTexture(), []);
+  const rimTexture = useMemo(() => createModernMonolithRimTexture(), []);
   const forbiddenSet = useMemo(() => new Set(forbiddenSquares), [forbiddenSquares]);
   const occupiedMap = useMemo(() => {
     const m = new Map<string, BoardPiece>();
@@ -222,74 +237,71 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
   }, []);
 
   return (
-    <div className="relative w-full aspect-[10/10] sm:aspect-[11/10] max-w-[540px] mx-auto rounded-2xl overflow-hidden shadow-[0_24px_60px_rgba(0,0,0,0.55)] border border-[#3a2a1e]/80 bg-[#111c16]">
+    <div className="relative w-full aspect-square sm:aspect-[11/10] max-w-[520px] mx-auto rounded-3xl overflow-hidden bg-gradient-to-b from-[#E8ECF2] to-[#DFE4EC] border border-[#D5DCE6] shadow-[0_12px_36px_rgba(15,23,42,0.08)]">
+      {/* Floating View Switcher Pill inside Viewport */}
+      <button
+        type="button"
+        onClick={onToggleViewMode}
+        className="absolute top-3 right-3 z-10 px-3 py-1.5 rounded-full bg-white/90 hover:bg-white backdrop-blur-md border border-slate-200/80 shadow-sm text-xs font-semibold text-slate-800 transition cursor-pointer"
+      >
+        {viewMode === '3d' ? 'Vista 2D' : 'Vista 3D'}
+      </button>
+
       <Canvas
         shadows
         dpr={[1, 2]}
-        camera={{ position: [0, 7.8, 6.8], fov: 38, near: 0.1, far: 60 }}
-        gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.08 }}
+        camera={{ position: [0, 16.4, 13.0], fov: 30, near: 0.5, far: 90 }}
+        gl={{
+          antialias: true,
+          toneMapping: THREE.ACESFilmicToneMapping,
+          toneMappingExposure: 1.04,
+        }}
       >
-        <color attach="background" args={['#111c16']} />
-        <fog attach="fog" args={['#111c16', 18, 30]} />
+        <color attach="background" args={['#E6EAF1']} />
+        <StudioEnvironment />
 
-        {/* Warm architectural club lighting (100% procedural, zero CDN dependencies) */}
-        <ambientLight intensity={0.55} color="#f5efe6" />
-        <hemisphereLight args={['#fff5e4', '#16281f', 0.65]} />
+        {/* Soft daylight architectural lighting */}
+        <ambientLight intensity={0.45} color="#ffffff" />
         <directionalLight
-          position={[5.5, 11, 6.5]}
-          intensity={1.75}
-          color="#fff4e0"
+          position={[6, 14, 8]}
+          intensity={1.35}
+          color="#fffcf7"
           castShadow
           shadow-mapSize-width={1024}
           shadow-mapSize-height={1024}
-          shadow-camera-near={1}
-          shadow-camera-far={26}
-          shadow-camera-left={-6}
-          shadow-camera-right={6}
-          shadow-camera-top={6}
-          shadow-camera-bottom={-6}
-          shadow-bias={-0.0005}
+          shadow-camera-near={2}
+          shadow-camera-far={34}
+          shadow-camera-left={-5.5}
+          shadow-camera-right={5.5}
+          shadow-camera-top={5.5}
+          shadow-camera-bottom={-5.5}
+          shadow-bias={-0.0004}
         />
-        {/* Rim light from behind black's side to sculpt dark ebony pieces */}
-        <directionalLight position={[-5, 6, -7]} intensity={0.75} color="#d6e4ff" />
-        <pointLight position={[0, 5, 0]} intensity={0.35} color="#ffdca8" />
+        <directionalLight position={[-6, 9, -6]} intensity={0.5} color="#dce6ff" />
 
         <CameraRig viewMode={viewMode} controlsRef={controlsRef} />
 
+        {/* Zoom disabled so touch/wheel never warps framing; smooth subtle tilt enabled */}
         <OrbitControls
           ref={controlsRef}
           enablePan={false}
-          enableZoom={true}
-          minDistance={6.8}
-          maxDistance={15}
+          enableZoom={false}
           minPolarAngle={0.05}
-          maxPolarAngle={1.12}
-          minAzimuthAngle={-0.65}
-          maxAzimuthAngle={0.65}
-          rotateSpeed={0.55}
-          dampingFactor={0.08}
+          maxPolarAngle={0.98}
+          minAzimuthAngle={-0.42}
+          maxAzimuthAngle={0.42}
+          rotateSpeed={0.45}
+          dampingFactor={0.1}
           enableDamping
         />
 
-        {/* Tournament Baize Table Surface */}
-        <mesh position={[0, -0.36, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-          <planeGeometry args={[40, 40]} />
-          <meshStandardMaterial color="#122019" roughness={0.92} metalness={0.02} />
+        {/* Sleek Anodized Graphite Board Monolith */}
+        <mesh position={[0, -0.15, 0]} receiveShadow castShadow>
+          <boxGeometry args={[8.56, 0.28, 8.56]} />
+          <meshStandardMaterial map={rimTexture} roughness={0.38} metalness={0.15} />
         </mesh>
 
-        {/* Outer Smoked Walnut Board Casing with Coordinate Rim */}
-        <mesh position={[0, -0.17, 0]} receiveShadow castShadow>
-          <boxGeometry args={[9.0, 0.34, 9.0]} />
-          <meshStandardMaterial map={frameTexture} roughness={0.44} metalness={0.06} />
-        </mesh>
-
-        {/* Hairline Inlaid Brass Trim around the 8x8 Marquetry Field */}
-        <mesh position={[0, -0.015, 0]} receiveShadow>
-          <boxGeometry args={[8.12, 0.06, 8.12]} />
-          <meshStandardMaterial color="#B88B3A" metalness={0.82} roughness={0.28} />
-        </mesh>
-
-        {/* 64 Marquetry Wood Squares */}
+        {/* 64 Precision Architectural Stone Tiles */}
         <group>
           {squares.map(({ square, x, z, isLight }) => {
             const isSelected = selectedSquare === square;
@@ -300,15 +312,16 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
             const isForbidden = mode === 'setup' && forbiddenSet.has(square);
             const hasPiece = occupiedMap.has(square);
 
-            let tileColor = isLight ? '#E0CAA5' : '#734B32';
+            // Clean glacier alabaster & cool Nordic slate
+            let tileColor = isLight ? '#F5F7FA' : '#94A0B4';
             if (isLast) {
-              tileColor = isLight ? '#E8CE7A' : '#9B782E';
+              tileColor = isLight ? '#DBE4FF' : '#748FFC';
             }
             if (isSelected) {
-              tileColor = '#D9A441';
+              tileColor = '#4C6EF5';
             }
             if (isCheck) {
-              tileColor = '#A82828';
+              tileColor = '#E5484D';
             }
 
             return (
@@ -327,49 +340,42 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
                     }
                   }}
                 >
-                  <boxGeometry args={[0.978, 0.08, 0.978]} />
-                  <meshStandardMaterial
+                  <boxGeometry args={[0.982, 0.08, 0.982]} />
+                  <meshPhysicalMaterial
                     color={tileColor}
-                    roughness={isLight ? 0.42 : 0.48}
+                    roughness={isLight ? 0.3 : 0.36}
                     metalness={0.04}
+                    clearcoat={0.12}
                   />
                 </mesh>
 
-                {/* Forbidden / Guarded square brass-crimson cross inlay during setup */}
+                {/* Guarded square subtle coral cross during setup */}
                 {isForbidden && !hasPiece && (
-                  <group position={[0, 0.043, 0]}>
+                  <group position={[0, 0.044, 0]}>
                     <mesh rotation={[0, Math.PI / 4, 0]}>
-                      <boxGeometry args={[0.52, 0.008, 0.055]} />
-                      <meshStandardMaterial color="#9E2B25" roughness={0.4} />
+                      <boxGeometry args={[0.44, 0.008, 0.048]} />
+                      <meshBasicMaterial color="#E5484D" />
                     </mesh>
                     <mesh rotation={[0, -Math.PI / 4, 0]}>
-                      <boxGeometry args={[0.52, 0.008, 0.055]} />
-                      <meshStandardMaterial color="#9E2B25" roughness={0.4} />
+                      <boxGeometry args={[0.44, 0.008, 0.048]} />
+                      <meshBasicMaterial color="#E5484D" />
                     </mesh>
                   </group>
                 )}
 
-                {/* Legal move marker: brushed brass disc or capture ring */}
+                {/* Legal target dot */}
                 {isLegal && !hasPiece && (
                   <mesh position={[0, 0.05, 0]}>
-                    <cylinderGeometry args={[0.14, 0.14, 0.018, 24]} />
-                    <meshStandardMaterial
-                      color="#D4A64A"
-                      metalness={0.78}
-                      roughness={0.25}
-                    />
+                    <cylinderGeometry args={[0.13, 0.13, 0.018, 28]} />
+                    <meshBasicMaterial color="#2B4ACB" />
                   </mesh>
                 )}
 
+                {/* Legal capture ring */}
                 {isLegal && hasPiece && (
                   <mesh position={[0, 0.048, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-                    <ringGeometry args={[0.37, 0.45, 32]} />
-                    <meshStandardMaterial
-                      color="#D4A64A"
-                      metalness={0.8}
-                      roughness={0.25}
-                      side={THREE.DoubleSide}
-                    />
+                    <ringGeometry args={[0.37, 0.44, 32]} />
+                    <meshBasicMaterial color="#2B4ACB" side={THREE.DoubleSide} />
                   </mesh>
                 )}
               </group>
@@ -377,7 +383,7 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
           })}
         </group>
 
-        {/* Sculpted 3D Chess Pieces */}
+        {/* Sculpted Ceramic & Graphite Pieces */}
         <group>
           {pieces.map((p) => (
             <AnimatedPiece
@@ -390,12 +396,13 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
           ))}
         </group>
 
+        {/* Soft ambient shadow under monolith */}
         <ContactShadows
-          position={[0, 0.042, 0]}
-          opacity={0.38}
-          scale={9}
-          blur={1.8}
-          far={2.5}
+          position={[0, -0.29, 0]}
+          opacity={0.28}
+          scale={11.5}
+          blur={2.4}
+          far={3.5}
         />
       </Canvas>
     </div>
