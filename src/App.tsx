@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { Chess, type Square } from 'chess.js';
 import {
   Check,
@@ -26,7 +26,10 @@ import {
 } from './api/client';
 import { ChessBoard } from './components/ChessBoard';
 import { ChessPieceSvg } from './components/ChessPieceSvg';
-import { ChessScene3D } from './components/ChessScene3D';
+
+const ChessScene3D = lazy(() =>
+  import('./components/ChessScene3D').then((m) => ({ default: m.ChessScene3D }))
+);
 import {
   calculateBudget,
   findForcedMate,
@@ -88,7 +91,7 @@ export function App() {
   const [loadError, setLoadError] = useState<string | null>(null);
 
   const [activeTab, setActiveTab] = useState<TopTab>('daily');
-  const [viewMode, setViewMode] = useState<'3d' | '2d'>('3d');
+  const [viewMode, setViewMode] = useState<'2d' | '3d'>('2d');
 
   // Story navigation state
   const [selectedWeekId, setSelectedWeekId] = useState<string>('week-1');
@@ -876,20 +879,9 @@ export function App() {
                 </div>
               </div>
 
-              {/* Sub-bar: 3D/2D segmented switch on left, Attempts / Hint on right */}
+              {/* Sub-bar: 2D/3D segmented switch on left, Attempts / Hint on right */}
               <div className="flex items-center justify-between pt-1.5 border-t border-slate-100">
                 <div className="inline-flex items-center bg-slate-100 p-0.5 rounded-full border border-slate-200/70">
-                  <button
-                    type="button"
-                    onClick={() => setViewMode('3d')}
-                    className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold transition cursor-pointer ${
-                      viewMode === '3d'
-                        ? 'bg-white text-[#111318] shadow-xs'
-                        : 'text-slate-500 hover:text-slate-800'
-                    }`}
-                  >
-                    3D
-                  </button>
                   <button
                     type="button"
                     onClick={() => setViewMode('2d')}
@@ -900,6 +892,17 @@ export function App() {
                     }`}
                   >
                     2D
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setViewMode('3d')}
+                    className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold transition cursor-pointer ${
+                      viewMode === '3d'
+                        ? 'bg-white text-[#111318] shadow-xs'
+                        : 'text-slate-500 hover:text-slate-800'
+                    }`}
+                  >
+                    3D
                   </button>
                 </div>
 
@@ -961,19 +964,27 @@ export function App() {
               </div>
             )}
 
-            {/* 3D Architectural Studio Viewport or Crisp 2D Vector Board */}
+            {/* Crisp 2D Vector Board (default) or Lazy-Loaded 3D Studio Viewport */}
             {viewMode === '3d' ? (
-              <ChessScene3D
-                pieces={displayedPieces}
-                forbiddenSquares={currentPuzzle.forbiddenSquares}
-                selectedSquare={selectedSquare}
-                legalTargetSquares={legalTargetSquares}
-                lastMove={lastMove}
-                checkSquare={checkSquare}
-                mode={phase}
-                viewMode="3d"
-                onSquareClick={handleBoardClick}
-              />
+              <Suspense
+                fallback={
+                  <div className="w-full aspect-square sm:aspect-[11/10] max-w-[520px] mx-auto rounded-3xl bg-[#E6EAF1] border border-[#D5DCE6] flex items-center justify-center text-xs font-medium text-slate-500">
+                    Cargando vista 3D…
+                  </div>
+                }
+              >
+                <ChessScene3D
+                  pieces={displayedPieces}
+                  forbiddenSquares={currentPuzzle.forbiddenSquares}
+                  selectedSquare={selectedSquare}
+                  legalTargetSquares={legalTargetSquares}
+                  lastMove={lastMove}
+                  checkSquare={checkSquare}
+                  mode={phase}
+                  viewMode="3d"
+                  onSquareClick={handleBoardClick}
+                />
+              </Suspense>
             ) : (
               <ChessBoard
                 pieces={displayedPieces}
