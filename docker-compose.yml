@@ -1,0 +1,17 @@
+services:
+  budget-mate:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: budget-mate:latest
+    container_name: budget-mate
+    restart: unless-stopped
+    ports:
+      - "3088:80"
+    networks:
+      - default
+
+networks:
+  default:
+    name: services_network
+    external: true
