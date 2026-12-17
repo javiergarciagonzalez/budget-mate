@@ -33,9 +33,12 @@ export const ChessBoard: React.FC<ChessBoard2DProps> = ({
   const forbiddenSet = new Set(forbiddenSquares);
 
   return (
-    <div className="relative w-full aspect-square sm:aspect-[11/10] max-w-[520px] mx-auto rounded-3xl overflow-hidden bg-gradient-to-b from-[#E8ECF2] to-[#DFE4EC] border border-[#D5DCE6] shadow-[0_12px_36px_rgba(15,23,42,0.08)] flex items-center justify-center p-2.5 sm:p-4 select-none">
+    <div
+      style={{ width: 'min(100cqw, 100cqh, 500px)', height: 'min(100cqw, 100cqh, 500px)' }}
+      className="mx-auto rounded-3xl overflow-hidden bg-gradient-to-b from-[#E8ECF2] to-[#DFE4EC] border border-[#D5DCE6] shadow-[0_12px_36px_rgba(15,23,42,0.08)] flex items-center justify-center p-2 sm:p-3.5 select-none"
+    >
       {/* Monolith Graphite Rim matching 3D board */}
-      <div className="aspect-square h-full max-w-full rounded-2xl bg-[#1E222A] p-2 sm:p-2.5 shadow-[0_14px_32px_rgba(15,23,42,0.18)] flex items-center justify-center">
+      <div className="w-full h-full rounded-2xl bg-[#1E222A] p-1.5 sm:p-2.5 shadow-[0_14px_32px_rgba(15,23,42,0.18)] flex items-center justify-center">
         <div className="grid grid-cols-8 grid-rows-8 w-full h-full rounded-xl overflow-hidden ring-1 ring-white/10">
           {RANKS.map((rank, rIdx) =>
             FILES.map((file, fIdx) => {

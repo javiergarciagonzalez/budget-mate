@@ -621,10 +621,10 @@ export function App() {
   const storyProgressMap: Record<string, StoryLevelProgressDto> = boot.story.progress;
 
   return (
-    <div className="min-h-dvh bg-[#f3f5f8] text-[#111318] flex flex-col">
+    <div className="h-dvh overflow-hidden bg-[#f3f5f8] text-[#111318] flex flex-col">
       {/* Minimal Contemporary Header */}
-      <header className="sticky top-0 z-30 bg-white/85 backdrop-blur-xl border-b border-slate-200/80">
-        <div className="max-w-xl mx-auto px-3.5 py-2.5 flex items-center justify-between gap-2">
+      <header className="shrink-0 z-30 bg-white/85 backdrop-blur-xl border-b border-slate-200/80">
+        <div className="max-w-xl mx-auto px-3.5 py-2 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 shrink-0">
             <div className="hidden sm:flex w-8 h-8 rounded-xl bg-[#111318] text-white items-center justify-center shrink-0 font-display font-bold text-sm">
               BM
@@ -704,7 +704,11 @@ export function App() {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 max-w-xl w-full mx-auto px-4 py-3.5 flex flex-col gap-3">
+      <main
+        className={`flex-1 min-h-0 max-w-xl w-full mx-auto px-3 sm:px-4 py-2 sm:py-3 flex flex-col gap-2 ${
+          currentPuzzle ? 'overflow-hidden' : 'overflow-y-auto'
+        }`}
+      >
         {/* STORY MODE: WEEKLY 9-LEVEL CHAPTERS */}
         {activeTab === 'story' && !activeStoryLevel && (
           <div className="space-y-4">
@@ -840,8 +844,8 @@ export function App() {
         {/* ACTIVE PUZZLE BOARD VIEW */}
         {currentPuzzle && (
           <>
-            {/* Clean Info Header (with 3D/2D switch outside the board) */}
-            <div className="bg-white rounded-2xl px-4 py-3 border border-slate-200/80 shadow-[0_2px_12px_rgba(15,23,42,0.03)] space-y-2">
+            {/* Clean Info Header (compact, zero-scroll friendly) */}
+            <div className="shrink-0 bg-white rounded-2xl px-3.5 py-2 border border-slate-200/80 shadow-[0_2px_12px_rgba(15,23,42,0.03)] space-y-1.5">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
@@ -951,29 +955,39 @@ export function App() {
               </div>
             </div>
 
-            {showHint && currentPuzzle.hint && phase === 'setup' && (
-              <div className="rounded-2xl px-4 py-2.5 text-xs bg-blue-50 border border-blue-200/80 text-slate-700">
-                {currentPuzzle.hint}
-              </div>
-            )}
-
-            {(feedbackBanner ||
-              (placedPieces.length > 0 && !setupValidation.valid && phase === 'setup')) && (
-              <div className="rounded-2xl px-4 py-2.5 text-xs font-medium bg-rose-50 border border-rose-200 text-rose-700">
-                {feedbackBanner || setupValidation.error}
-              </div>
-            )}
-
-            {/* Crisp 2D Vector Board (default) or Lazy-Loaded 3D Studio Viewport */}
-            {viewMode === '3d' ? (
-              <Suspense
-                fallback={
-                  <div className="w-full aspect-square sm:aspect-[11/10] max-w-[520px] mx-auto rounded-3xl bg-[#E6EAF1] border border-[#D5DCE6] flex items-center justify-center text-xs font-medium text-slate-500">
-                    Cargando vista 3D…
-                  </div>
-                }
-              >
-                <ChessScene3D
+            {/* Responsive Square Board Area: shrinks automatically to fit 100dvh with zero vertical scroll */}
+            <div
+              className="flex-1 min-h-0 w-full flex items-center justify-center relative"
+              style={{ containerType: 'size' }}
+            >
+              {viewMode === '3d' ? (
+                <Suspense
+                  fallback={
+                    <div
+                      style={{
+                        width: 'min(100cqw, 100cqh, 500px)',
+                        height: 'min(100cqw, 100cqh, 500px)',
+                      }}
+                      className="rounded-3xl bg-[#E6EAF1] border border-[#D5DCE6] flex items-center justify-center text-xs font-medium text-slate-500"
+                    >
+                      Cargando vista 3D…
+                    </div>
+                  }
+                >
+                  <ChessScene3D
+                    pieces={displayedPieces}
+                    forbiddenSquares={currentPuzzle.forbiddenSquares}
+                    selectedSquare={selectedSquare}
+                    legalTargetSquares={legalTargetSquares}
+                    lastMove={lastMove}
+                    checkSquare={checkSquare}
+                    mode={phase}
+                    viewMode="3d"
+                    onSquareClick={handleBoardClick}
+                  />
+                </Suspense>
+              ) : (
+                <ChessBoard
                   pieces={displayedPieces}
                   forbiddenSquares={currentPuzzle.forbiddenSquares}
                   selectedSquare={selectedSquare}
@@ -981,26 +995,28 @@ export function App() {
                   lastMove={lastMove}
                   checkSquare={checkSquare}
                   mode={phase}
-                  viewMode="3d"
                   onSquareClick={handleBoardClick}
                 />
-              </Suspense>
-            ) : (
-              <ChessBoard
-                pieces={displayedPieces}
-                forbiddenSquares={currentPuzzle.forbiddenSquares}
-                selectedSquare={selectedSquare}
-                legalTargetSquares={legalTargetSquares}
-                lastMove={lastMove}
-                checkSquare={checkSquare}
-                mode={phase}
-                onSquareClick={handleBoardClick}
-              />
-            )}
+              )}
+
+              {/* Floating Hint / Validation Toast (never pushes layout height) */}
+              {showHint && currentPuzzle.hint && phase === 'setup' && (
+                <div className="absolute bottom-2 left-1/2 -translate-x-1/2 z-20 w-[92%] max-w-md rounded-2xl px-3.5 py-2 text-xs bg-white/95 backdrop-blur-md border border-blue-200 shadow-lg text-slate-700 text-center">
+                  {currentPuzzle.hint}
+                </div>
+              )}
+
+              {(feedbackBanner ||
+                (placedPieces.length > 0 && !setupValidation.valid && phase === 'setup')) && (
+                <div className="absolute bottom-2 left-1/2 -translate-x-1/2 z-20 w-[92%] max-w-md rounded-2xl px-3.5 py-2 text-xs font-medium bg-rose-50/95 backdrop-blur-md border border-rose-200 shadow-lg text-rose-700 text-center">
+                  {feedbackBanner || setupValidation.error}
+                </div>
+              )}
+            </div>
 
             {/* DAILY COMPLETED / SEALED SUMMARY */}
             {isDailyFinishedForToday && dailyProgress && (
-              <div className="bg-white rounded-3xl p-5 border border-slate-200 shadow-sm space-y-4">
+              <div className="shrink-0 max-h-[42dvh] overflow-y-auto bg-white rounded-2xl sm:rounded-3xl p-4 border border-slate-200 shadow-sm space-y-3">
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <p className="text-xs font-semibold text-[#2B4ACB]">
@@ -1100,7 +1116,7 @@ export function App() {
 
             {/* SETUP DOCK */}
             {phase === 'setup' && !isDailyFinishedForToday && (
-              <div className="bg-white rounded-3xl p-3 border border-slate-200/90 shadow-[0_4px_24px_rgba(15,23,42,0.04)] space-y-2.5">
+              <div className="shrink-0 bg-white rounded-2xl sm:rounded-3xl p-2.5 sm:p-3 border border-slate-200/90 shadow-[0_4px_24px_rgba(15,23,42,0.04)] space-y-2">
                 <div className="grid grid-cols-5 gap-1.5">
                   {TRAY_PIECES.map((type) => {
                     const isSelected = selectedTrayPiece === type;
@@ -1109,20 +1125,20 @@ export function App() {
                         key={type}
                         type="button"
                         onClick={() => setSelectedTrayPiece(isSelected ? null : type)}
-                        className={`flex flex-col items-center justify-center py-2 px-1 rounded-2xl border transition cursor-pointer ${
+                        className={`flex flex-col items-center justify-center py-1.5 px-1 rounded-xl sm:rounded-2xl border transition cursor-pointer ${
                           isSelected
                             ? 'bg-blue-50/70 border-[#2B4ACB] ring-1 ring-[#2B4ACB]'
                             : 'bg-slate-50/70 border-slate-200/70 hover:bg-slate-100/70'
                         }`}
                       >
-                        <div className="w-7 h-7">
+                        <div className="w-6 h-6 sm:w-7 sm:h-7">
                           <ChessPieceSvg type={type} color="w" />
                         </div>
-                        <span className="text-[11px] font-semibold text-slate-700 mt-0.5">
+                        <span className="text-[11px] font-semibold text-slate-700 mt-0.5 leading-tight">
                           {PIECE_NAMES_ES[type]}
                         </span>
                         <span
-                          className={`mt-1 px-2 py-0.5 rounded-full font-mono-chess text-[10px] font-semibold leading-none ${
+                          className={`mt-0.5 px-2 py-0.5 rounded-full font-mono-chess text-[10px] font-semibold leading-none ${
                             isSelected
                               ? 'bg-[#2B4ACB] text-white'
                               : 'bg-slate-200/80 text-slate-700'
@@ -1143,7 +1159,7 @@ export function App() {
                       setFeedbackBanner(null);
                     }}
                     disabled={placedPieces.length === 0}
-                    className="px-4 py-2.5 rounded-full bg-slate-100 hover:bg-slate-200 disabled:opacity-40 text-xs font-semibold text-slate-700 flex items-center gap-1.5 transition cursor-pointer"
+                    className="px-3.5 py-2 sm:py-2.5 rounded-full bg-slate-100 hover:bg-slate-200 disabled:opacity-40 text-xs font-semibold text-slate-700 flex items-center gap-1.5 transition cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                     <span>Limpiar</span>
@@ -1153,7 +1169,7 @@ export function App() {
                     type="button"
                     disabled={!setupValidation.valid || submitting}
                     onClick={() => void handleStartAttack()}
-                    className="flex-1 py-2.5 px-5 rounded-full bg-[#111318] hover:bg-slate-800 disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed text-white font-semibold text-sm transition cursor-pointer"
+                    className="flex-1 py-2 sm:py-2.5 px-4 rounded-full bg-[#111318] hover:bg-slate-800 disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed text-white font-semibold text-xs sm:text-sm transition cursor-pointer"
                   >
                     {!setupValidation.valid
                       ? 'Coloca tus piezas en el tablero'
@@ -1167,7 +1183,7 @@ export function App() {
 
             {/* ACTIVE PLAY BAR */}
             {phase === 'playing' && (
-              <div className="bg-white rounded-3xl px-4 py-3.5 border border-slate-200 shadow-sm flex items-center justify-between gap-3">
+              <div className="shrink-0 bg-white rounded-2xl sm:rounded-3xl px-4 py-3 border border-slate-200 shadow-sm flex items-center justify-between gap-3">
                 <div>
                   <p className="text-xs font-semibold text-[#111318]">
                     {movesLeft === 2
@@ -1205,7 +1221,7 @@ export function App() {
 
             {/* WIN CARD */}
             {phase === 'won' && (
-              <div className="bg-white rounded-3xl p-5 border border-slate-200 shadow-sm space-y-4">
+              <div className="shrink-0 max-h-[40dvh] overflow-y-auto bg-white rounded-2xl sm:rounded-3xl p-4 border border-slate-200 shadow-sm space-y-3">
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <p className="text-xs font-semibold text-[#2B4ACB]">
@@ -1312,7 +1328,7 @@ export function App() {
 
             {/* LOSS CARD */}
             {phase === 'lost' && (
-              <div className="bg-white rounded-3xl p-4 border border-rose-200 shadow-sm space-y-3">
+              <div className="shrink-0 bg-white rounded-2xl sm:rounded-3xl p-3.5 border border-rose-200 shadow-sm space-y-2.5">
                 <div>
                   <h3 className="font-display text-base font-bold text-rose-600">
                     El rey negro escapó

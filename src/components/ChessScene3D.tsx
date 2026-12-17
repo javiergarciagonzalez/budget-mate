@@ -235,7 +235,10 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
   }, []);
 
   return (
-    <div className="relative w-full aspect-square sm:aspect-[11/10] max-w-[520px] mx-auto rounded-3xl overflow-hidden bg-gradient-to-b from-[#E8ECF2] to-[#DFE4EC] border border-[#D5DCE6] shadow-[0_12px_36px_rgba(15,23,42,0.08)]">
+    <div
+      style={{ width: 'min(100cqw, 100cqh, 500px)', height: 'min(100cqw, 100cqh, 500px)' }}
+      className="relative mx-auto rounded-3xl overflow-hidden bg-gradient-to-b from-[#E8ECF2] to-[#DFE4EC] border border-[#D5DCE6] shadow-[0_12px_36px_rgba(15,23,42,0.08)]"
+    >
       <Canvas
         shadows
         dpr={[1, 2]}
