@@ -8,6 +8,12 @@ services:
     restart: unless-stopped
     ports:
       - "3088:80"
+    environment:
+      - NODE_ENV=production
+      - PORT=80
+      - DATABASE_PATH=/app/data/budgetmate.db
+    volumes:
+      - ./data:/app/data
     networks:
       - default
 
