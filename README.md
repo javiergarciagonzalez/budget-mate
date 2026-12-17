@@ -1,32 +1,21 @@
-# React + TypeScript + Vite
+# Budget Mate — La Economía del Jaque Mate
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Juego web de ajedrez en **3D** (móvil y escritorio) donde tu objetivo no es solo dar jaque mate en **1 o 2 jugadas**, sino **comprar el ataque más barato posible**.
 
-Currently, two official plugins are available:
+- **Web**: https://budgetmate.garciagon.com
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Mecánica y Reglas
 
-## React Compiler
+- **Coste por pieza**: Peón (`1 pt`), Caballo (`3 pts`), Alfil (`3 pts`), Torre (`5 pts`), Dama (`9 pts`).
+- **Sin jaque inicial**: El rey negro no puede empezar ya amenazado.
+- **Ley de infantería**: Los peones blancos solo pueden desplegarse en las filas **2 a 6** (evitando coronaciones triviales de 1 punto desde la séptima fila).
+- **Casillas vigiladas (`✕`)**: Escaques donde no se permite desplegar piezas al inicio, aunque sí mover a ellos durante la secuencia.
+- **Modos de juego**:
+  - **Desafío Diario**: Un tablero diario común para todo el club con un máximo de **3 sellos (intentos)**, histograma real de presupuestos de la comunidad, clasificación en vivo y tarjeta de compartir sin spoilers (`🪙`).
+  - **Modo Historia**: Cada semana se desbloquea una aventura temática de **9 niveles** progresivos con medallas de latón según tu presupuesto.
+- **Cuentas opcionales**: Se juega al instante como invitado; crear cuenta fusiona automáticamente todo tu progreso y rachas en SQLite.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Arquitectura
 
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
-```
-
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+- **Frontend**: React 19 + TypeScript + Three.js (`@react-three/fiber` & `@react-three/drei`) + `chess.js` + Tailwind CSS v4.
+- **Backend**: Express 5 + `node:sqlite` (`DatabaseSync`) con validación determinista server-side de cada jaque mate enviado.
