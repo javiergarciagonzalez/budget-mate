@@ -24,6 +24,7 @@ import {
   type StoryLevelProgressDto,
   type StoryWeekDto,
 } from './api/client';
+import { ChessBoard } from './components/ChessBoard';
 import { ChessPieceSvg } from './components/ChessPieceSvg';
 import { ChessScene3D } from './components/ChessScene3D';
 import {
@@ -87,7 +88,7 @@ export function App() {
   const [loadError, setLoadError] = useState<string | null>(null);
 
   const [activeTab, setActiveTab] = useState<TopTab>('daily');
-  const [viewMode, setViewMode] = useState<'3d' | 'top'>('3d');
+  const [viewMode, setViewMode] = useState<'3d' | '2d'>('3d');
 
   // Story navigation state
   const [selectedWeekId, setSelectedWeekId] = useState<string>('week-1');
@@ -924,19 +925,33 @@ export function App() {
               </div>
             )}
 
-            {/* 3D Architectural Studio Viewport */}
-            <ChessScene3D
-              pieces={displayedPieces}
-              forbiddenSquares={currentPuzzle.forbiddenSquares}
-              selectedSquare={selectedSquare}
-              legalTargetSquares={legalTargetSquares}
-              lastMove={lastMove}
-              checkSquare={checkSquare}
-              mode={phase}
-              viewMode={viewMode}
-              onToggleViewMode={() => setViewMode((v) => (v === '3d' ? 'top' : '3d'))}
-              onSquareClick={handleBoardClick}
-            />
+            {/* 3D Architectural Studio Viewport or Crisp 2D Vector Board */}
+            {viewMode === '3d' ? (
+              <ChessScene3D
+                pieces={displayedPieces}
+                forbiddenSquares={currentPuzzle.forbiddenSquares}
+                selectedSquare={selectedSquare}
+                legalTargetSquares={legalTargetSquares}
+                lastMove={lastMove}
+                checkSquare={checkSquare}
+                mode={phase}
+                viewMode="3d"
+                onToggleViewMode={() => setViewMode('2d')}
+                onSquareClick={handleBoardClick}
+              />
+            ) : (
+              <ChessBoard
+                pieces={displayedPieces}
+                forbiddenSquares={currentPuzzle.forbiddenSquares}
+                selectedSquare={selectedSquare}
+                legalTargetSquares={legalTargetSquares}
+                lastMove={lastMove}
+                checkSquare={checkSquare}
+                mode={phase}
+                onToggleViewMode={() => setViewMode('3d')}
+                onSquareClick={handleBoardClick}
+              />
+            )}
 
             {/* DAILY COMPLETED / SEALED SUMMARY */}
             {isDailyFinishedForToday && dailyProgress && (
